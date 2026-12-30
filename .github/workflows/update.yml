@@ -1,0 +1,26 @@
+name: Update the leagues
+on:
+  schedule: [{ cron: "17 5 * * *" }, { cron: "17 9 * * *" }, { cron: "47 22 * * *" }]   # 9:17 am, 1:17 pm and 2:47 am in Dubai
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: update, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r requirements.txt
+      - run: python src/update.py
+      - name: Save the new data
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -qm "New results"
+          git pull --rebase -q
+          git push -q
