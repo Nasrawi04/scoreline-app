@@ -10,11 +10,11 @@ WITH_V = re.compile(TIME + r"(\S.*?)\s+v\s+(\S.*?)(?:\s{2,}(\d+)-(\d+)\s*(?:\((\
 NO_V = re.compile(TIME + r"(\S.*?)\s{2,}(\d+)-(\d+)\s*(?:\((\d+)-(\d+)[^)]*\))?\s+(\S.*?)\s*$")
 
 def get(url, data=None):
-    for wait in (5, 30, None):
+    for wait in (10, 60, 120, 240, None):
         try: return urllib.request.urlopen(urllib.request.Request(url, data=data, headers=AGENT), timeout=90).read()
-        except Exception:
+        except Exception as e:
             if wait is None: raise
-            time.sleep(wait)
+            asked = str(getattr(e, "headers", None) and e.headers.get("Retry-After") or ""); wait = min(max(wait, int(asked) if asked.isdigit() else 0), 300); print("waiting", wait, "seconds:", e); time.sleep(wait)     # when a site says "slow down", wait at least as long as it asks
 
 def tarball(repo):
     """Every text file in an openfootball repository."""
@@ -44,9 +44,9 @@ def pages(titles):
             for x in r["query"].get("normalized", []) + r["query"].get("redirects", []): back[x["from"]] = x["to"]
             for p in r["query"]["pages"]:
                 if "revisions" in p: out[p["title"]] = p["revisions"][0]["slots"]["main"]["content"]
+            time.sleep(3)     # one calm request at a time
             if "continue" not in r: break
             more = r["continue"]
-        time.sleep(1)
     def find(t):
         while t in back and t not in out: t = back[t]
         return out.get(t)
