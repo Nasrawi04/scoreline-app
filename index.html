@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#07100c">
+<title>Scoreline</title><link rel="icon" type="image/png" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Scoreline"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>html,body{margin:0;height:100%;background:#07100c;color:#f4f6ee;font:1.0625rem/1.5 system-ui,sans-serif;color-scheme:dark}iframe{position:fixed;top:env(safe-area-inset-top);left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;background:#07100c}form{max-width:360px;margin:0 auto;padding:22vh 24px 0;display:grid;gap:14px}img{border-radius:18px}h1{margin:0;font-size:1.5rem}input,button{font:inherit;min-height:48px;border-radius:12px;border:1px solid #416a55;background:#101c16;color:inherit;padding:0 14px;min-width:0}button{background:#f4f6ee;color:#0a1510;font-weight:700;cursor:pointer}p{margin:0;color:#a6bbae}[hidden]{display:none}</style></head>
+<body><form id="ask" hidden><img src="icon-180.png" width="80" height="80" alt=""><h1>Scoreline is locked</h1><label for="k">Paste your secret link</label><input id="k" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Open</button><p id="say" role="status"></p></form>
+<script>
+const ask = document.querySelector("#ask"), say = document.querySelector("#say"), keep = { get: () => { try { return localStorage.key1; } catch { } }, set: k => { try { localStorage.key1 = k; } catch { } } };
+const b64 = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), keyIn = t => (String(t).match(/(?:k=|^)([\w-]{43})$/) || [])[1];
+async function open1(k) {
+  const box = new Uint8Array(await fetch("app.bin", { cache: "no-cache" }).then(r => { if (!r.ok) throw Error("net"); return r.arrayBuffer(); })), key = await crypto.subtle.importKey("raw", b64(k), "AES-GCM", false, ["decrypt"]);
+  const page = await crypto.subtle.decrypt({ name: "AES-GCM", iv: box.slice(0, 12) }, key, box.slice(12)), html = await new Response(new Blob([page]).stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+  const f = document.createElement("iframe"); f.title = "Scoreline"; f.src = URL.createObjectURL(new Blob([html], { type: "text/html" })); ask.hidden = true; document.body.append(f); keep.set(k);
+  if (keyIn(location.hash) !== k) history.replaceState(null, "", "#k=" + k);   // so adding it to the home screen keeps the key
+}
+const start = k => open1(k).catch(e => { ask.hidden = false; say.textContent = e.name === "OperationError" ? "That link doesn't open it. Check you copied all of it." : "It didn't load. Check your internet and try again."; });
+ask.onsubmit = e => { e.preventDefault(); const k = keyIn(document.querySelector("#k").value.trim()); k ? start(k) : say.textContent = "That isn't the full link. It ends in a long code."; };
+const k = keyIn(location.hash) || keep.get(); k ? start(k) : ask.hidden = false;
+</script></body></html>
