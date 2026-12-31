@@ -1,4 +1,4 @@
-"""Makes the data for every competition. Runs by itself three times a day on GitHub. Run here: python src/update.py"""
+"""Makes the data for every competition. Runs by itself every 3 hours on GitHub. Run here: python src/update.py"""
 import concurrent.futures as cf, datetime as dt, json, sys, traceback
 import pandas as pd
 import leagues as L, uefa as U

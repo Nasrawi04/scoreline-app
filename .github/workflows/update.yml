@@ -1,6 +1,6 @@
 name: Update the leagues
 on:
-  schedule: [{ cron: "17 5 * * *" }, { cron: "17 9 * * *" }, { cron: "47 22 * * *" }]   # 9:17 am, 1:17 pm and 2:47 am in Dubai
+  schedule: [{ cron: "37 */3 * * *" }]   # every 3 hours, because GitHub can start a run hours late or skip it
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: update, cancel-in-progress: false }
