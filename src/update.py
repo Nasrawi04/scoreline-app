@@ -18,13 +18,13 @@ def save(code, s):
 
 def record(old, s):
     """What was said before kick-off. Each match keeps the last chances saved on an earlier day than the match, and never changes after that."""
-    from ratings import grid, outcome
+    from ratings import grid, outcome, shown
     import numpy as np
     kept = {(r["home"], r["away"], r["date"]): r for r in old.get("record", [])} if old["season"] == s["season"] else {}; C = s["clubs"]; today, soon = s["updated"], str((pd.Timestamp(s["updated"]) + pd.Timedelta(days=2)).date()); live = {(C[m["h"]]["name"], C[m["a"]]["name"], m["d"]): m for m in s["matches"]}
     for k, m in live.items():
         if "s" in m or not today < m["d"] <= soon: continue     # only from the day before or two days before
         h, a = C[m["h"]], C[m["a"]]; b = [s["base"][0] + s["base"][1] / 2, 0] if m.get("n") else s["base"]; x, y = float(np.exp(b[0] + b[1] + h["attack"] - a["defence"])), float(np.exp(b[0] + a["attack"] - h["defence"])); g = grid(x, y, s["rho"])[0]; i = int(g.argmax())
-        kept[k] = dict(date=m["d"], made=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), home=k[0], away=k[1], chance=[round(float(v), 3) for v in outcome(g[None])[0]], goals=[round(x, 2), round(y, 2)], score=[f"{i // 11}-{i % 11}", round(float(g.max()), 3)], call=f"{int(x + .5)}-{int(y + .5)}", real=None)
+        kept[k] = dict(date=m["d"], made=dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), home=k[0], away=k[1], chance=[round(float(v), 3) for v in outcome(g[None])[0]], goals=[round(x, 2), round(y, 2)], score=[f"{i // 11}-{i % 11}", round(float(g.max()), 3)], call="-".join(str(int(v[0])) for v in shown(x, y, g[None])), real=None)
     out = []
     for k, r in kept.items():
         if k in live: r["real"] = live[k].get("s"); out.append(r)     # a match that moved to another day gets a new one

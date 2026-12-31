@@ -41,6 +41,17 @@ def grid(lh, la, rho=0.0, n=11):
 def outcome(g):
     n = g.shape[1]; low = np.tril(np.ones((n, n)), -1); return np.stack([(g * low).sum((1, 2)), np.trace(g, axis1=1, axis2=2), (g * low.T).sum((1, 2))], 1)
 
+def rounded(lh, la):
+    """Each side's expected goals, rounded."""
+    return np.floor(np.asarray(lh) + .5).astype(int), np.floor(np.asarray(la) + .5).astype(int)
+
+CLEAR = .4   # a side with more than this chance of winning never gets a draw as its score
+def shown(lh, la, g):
+    """The score to show: expected goals, rounded. If that is a draw but one side is the clear favourite, its likeliest win is shown instead."""
+    h, a = rounded(np.atleast_1d(lh), np.atleast_1d(la)); p = outcome(g); n = g.shape[1]; i, j = np.indices((n, n)); home = p[:, 0] >= p[:, 2]
+    best = (g * np.where(home[:, None, None], i > j, i < j)).reshape(len(g), -1).argmax(1); fix = (h == a) & (np.maximum(p[:, 0], p[:, 2]) > CLEAR)
+    return np.where(fix, best // n, h), np.where(fix, best % n, a)
+
 def result(h, a): return np.where(h > a, 0, np.where(h == a, 1, 2))
 def log_loss(p, y): return float(-np.log(p[np.arange(len(y)), y]).mean())
 
